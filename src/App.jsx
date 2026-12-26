@@ -368,11 +368,13 @@ export default function App() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setDarkMode((d) => !d)}
+                  onClick={cycleThemeMode}
                   aria-label="Toggle dark mode"
-                  className="tap-scale flex h-9 w-9 items-center justify-center rounded-full bg-white/15"
+                  title={`Theme: ${themeMode === 'auto' ? 'Auto (Dundee Sun)' : themeMode === 'dark' ? 'Evening Rose' : 'Daytime Rose'}`}
+                  className="tap-scale flex h-9 items-center gap-1 rounded-full bg-white/15 px-2.5 text-[11px] font-bold"
                 >
-                  {darkMode ? <Sun className="h-4 w-4 text-amber-200" /> : <Moon className="h-4 w-4 text-white" />}
+                  {darkMode ? <Moon className="h-3.5 w-3.5 text-amber-200" /> : <Sun className="h-3.5 w-3.5 text-amber-200" />}
+                  <span>{themeMode === 'auto' ? 'Auto' : themeMode === 'dark' ? 'Eve' : 'Day'}</span>
                 </button>
                 <button
                   type="button"
