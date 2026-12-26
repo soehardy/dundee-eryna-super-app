@@ -79,9 +79,42 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 10000) {
   }
 }
 
+function getDundeeMinutes() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(new Date());
+  const hh = Number(parts.find((p) => p.type === 'hour')?.value || 12);
+  const mm = Number(parts.find((p) => p.type === 'minute')?.value || 0);
+  return hh * 60 + mm;
+}
+
+function parseHm(str, fallbackMin) {
+  if (!str || !str.includes(':')) return fallbackMin;
+  const [h, m] = str.split(':').map(Number);
+  return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : fallbackMin;
+}
+
+function isDundeeEvening(dundeeWeather) {
+  const nowMin = getDundeeMinutes();
+  const sunriseMin = parseHm(dundeeWeather?.sunrise, 7 * 60 + 30);
+  const sunsetMin = parseHm(dundeeWeather?.sunset, 17 * 60 + 30);
+  return nowMin < sunriseMin || nowMin >= sunsetMin;
+}
+
 export default function App() {
   const [screen, setScreen] = useState('home'); // home | markets | med | more | forex | prayer | bus | budget | news | sos | weather
-  const [darkMode, setDarkMode] = useState(false);
+  const [themeMode, setThemeMode] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem('dundee_eryna_theme');
+      if (saved === 'auto' || saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'auto';
+  });
   const [installOpen, setInstallOpen] = useState(false);
 
   // Live Clocks & Updated Counter
@@ -89,6 +122,7 @@ export default function App() {
     uk: getCityTime('Europe/London'),
     my: getCityTime('Asia/Kuala_Lumpur'),
   });
+  const [autoEvening, setAutoEvening] = useState(() => isDundeeEvening(null));
   const [lastUpdatedAt, setLastUpdatedAt] = useState(Date.now());
   const [lastUpdatedMin, setLastUpdatedMin] = useState(0);
 
@@ -120,19 +154,44 @@ export default function App() {
   const forexAbortRef = React.useRef(null);
   const newsAbortRef = React.useRef(null);
 
-  // Theme sync
+  const darkMode = themeMode === 'dark' || (themeMode === 'auto' && autoEvening);
+
+  const updateThemeMode = (nextMode) => {
+    setThemeMode(nextMode);
+    try {
+      window.localStorage.setItem('dundee_eryna_theme', nextMode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const cycleThemeMode = () => {
+    const order = ['auto', 'light', 'dark'];
+    const next = order[(order.indexOf(themeMode) + 1) % order.length];
+    updateThemeMode(next);
+  };
+
+  // Theme sync + meta theme-color for iOS Safari status bar
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', darkMode ? '#68213D' : '#B4466C');
   }, [darkMode]);
 
-  // Live ticking UK & Malaysia clock + accurate elapsed-minutes counter
+  // Recompute Dundee daytime/evening mood whenever weather loads or clock ticks
+  useEffect(() => {
+    setAutoEvening(isDundeeEvening(overview?.weather?.dundee));
+  }, [overview?.weather?.dundee]);
+
+  // Live ticking UK & Malaysia clock + accurate elapsed-minutes counter + Dundee auto-mood tick
   useEffect(() => {
     const id = setInterval(() => {
       setClocks({ uk: getCityTime('Europe/London'), my: getCityTime('Asia/Kuala_Lumpur') });
       setLastUpdatedMin(Math.max(0, Math.floor((Date.now() - lastUpdatedAt) / 60_000)));
+      setAutoEvening(isDundeeEvening(overview?.weather?.dundee));
     }, 15_000);
     return () => clearInterval(id);
-  }, [lastUpdatedAt]);
+  }, [lastUpdatedAt, overview?.weather?.dundee]);
 
   const loadOverview = useCallback(async () => {
     setLoadingOverview(true);
@@ -715,22 +774,38 @@ export default function App() {
             </button>
           </div>
 
-          {/* Theme Switcher Card */}
-          <div className="surface-card mt-4 flex items-center justify-between rounded-2xl p-4 shadow-xs">
-            <div>
-              <div className="font-display text-sm font-bold">Appearance Theme</div>
+          {/* Daytime / Evening Mood Auto-Switch Card */}
+          <div className="surface-card mt-4 rounded-2xl p-4 shadow-xs">
+            <div className="mb-3">
+              <div className="font-display text-sm font-bold">Daytime / Evening Mood</div>
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {darkMode ? 'Rose Midnight (Dark)' : 'Rose Blush (Light)'}
+                {themeMode === 'auto'
+                  ? `Auto-follows Dundee sun (${dundeeWeather?.sunrise || '07:30'}–${dundeeWeather?.sunset || '17:30'}) · Currently ${darkMode ? 'Evening Rose' : 'Daytime Blush'}`
+                  : darkMode
+                  ? 'Evening Rose Midnight (Dark)'
+                  : 'Daytime Rose Blush (Light)'}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setDarkMode((d) => !d)}
-              className="tap-scale rounded-full px-4 py-2 text-xs font-bold text-white"
-              style={{ backgroundColor: 'var(--rose-primary)' }}
-            >
-              Switch to {darkMode ? 'Light' : 'Dark'}
-            </button>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: 'auto', label: 'Auto (Sun)' },
+                { id: 'light', label: 'Daytime' },
+                { id: 'dark', label: 'Evening' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateThemeMode(opt.id)}
+                  className="tap-scale rounded-xl py-2 text-xs font-bold"
+                  style={{
+                    backgroundColor: themeMode === opt.id ? 'var(--rose-primary)' : 'var(--bg-soft)',
+                    color: themeMode === opt.id ? '#fff' : 'var(--text-muted)',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
