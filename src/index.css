@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #fdf5f7;
+  --bg-studio: #f6e7ec;
+  --bg-card: #ffffff;
+  --bg-soft: #faeef2;
+  --text-main: #23181d;
+  --text-muted: #6e5a63;
+  --border-subtle: rgba(180, 70, 108, 0.13);
+  --rose-primary: #b4466c;
+  --rose-deep: #963457;
+  --rose-light: #ce5c84;
+  --hero-gradient: linear-gradient(155deg, #c3517a 0%, #a33d62 60%, #8f3255 100%);
+  --nav-bg: #ffffff;
+}
+
+[data-theme="dark"] {
+  --bg-page: #150e12;
+  --bg-studio: #0e090c;
+  --bg-card: #21161c;
+  --bg-soft: #2c1d25;
+  --text-main: #fdf3f6;
+  --text-muted: #b89ea8;
+  --border-subtle: rgba(235, 138, 173, 0.16);
+  --rose-primary: #e06c96;
+  --rose-deep: #b84a72;
+  --rose-light: #f08cb0;
+  --hero-gradient: linear-gradient(155deg, #8f3255 0%, #68213d 65%, #4d172c 100%);
+  --nav-bg: #1e141a;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-studio);
+  color: var(--text-main);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+}
+
+/* Prevent iOS Safari zoom on input focus */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background-color: var(--bg-page);
+  position: relative;
+  box-shadow: 0 24px 60px rgba(110, 35, 62, 0.14);
+}
+
+@media (max-width: 480px) {
+  html,
+  body {
+    background-color: var(--bg-page);
+  }
+  .app-shell {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}
+
+.hero-card {
+  background: var(--hero-gradient);
+  padding-top: max(18px, env(safe-area-inset-top));
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.bottom-nav {
+  background-color: var(--nav-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid var(--border-subtle);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tap-scale {
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+.tap-scale:active {
+  transform: scale(0.96);
+}
